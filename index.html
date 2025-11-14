@@ -1,0 +1,211 @@
+<!--
+  This application was developed in November 2025, after Premiere One RMS go live,
+  by RMS Team Business Systems Analyst Zeke Green A7351.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phoenix Police ATTC Court Date Calculator</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161a22;
+      --text: #e6e7eb;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent-weak: #2a5fd6;
+      --danger: #ff4d4f;
+      --field-bg: #0c0f14;
+      --border: #263042;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    /* Light theme overrides (applied when body.light is set) */
+    .light {
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --accent: #2563eb;
+      --accent-weak: #1d4ed8;
+      --danger: #dc2626;
+      --field-bg: #ffffff;
+      --border: #e5e7eb;
+      --shadow: 0 12px 30px rgba(2,8,23,.08);
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      line-height: 1.35;
+    }
+    .container { max-width: 600px; margin: 24px auto; padding: 24px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 20px; }
+    h1 { margin: 0 0 12px 0; font-size: 24px; }
+    .sub { color: var(--muted); margin-bottom: 16px; }
+    .field { display: grid; gap: 6px; margin-bottom: 16px; }
+    label { font-size: 13px; color: var(--muted); }
+    .red-bold-label { color: var(--danger); font-weight: 700; }
+    input[type="text"], input[type="date"], input[type="time"], input[type="number"] {
+      background: var(--field-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px;
+    }
+    .checkbox-line { display: flex; align-items: center; gap: 10px; }
+    .help { color: var(--muted); font-size: 12px; }
+    .note-red { color: var(--danger); font-weight: 700; }
+    .mutual { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .pill { padding: 6px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); color: var(--muted); }
+    .result { margin-top: 12px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); }
+
+    /* Collapsible juvenile highlights */
+    details.juvenile-highlights { margin-top: 8px; font-size: 14px; line-height: 1.45; }
+    details.juvenile-highlights > summary { cursor: pointer; list-style: none; }
+    details.juvenile-highlights > summary::-webkit-details-marker { display: none; }
+    details.juvenile-highlights > summary::before { content: "▸ "; }
+    details.juvenile-highlights[open] > summary::before { content: "▾ "; }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Phoenix Police ATTC Court Date Calculator</h1>
+      <div class="sub">Calculate court date & time for ATTCs with adult/juvenile rules and City of Phoenix holidays.</div>
+
+      <button id="themeToggle" class="toggle" title="Toggle light / dark">🌙 Dark</button>
+
+      <div class="field">
+        <label for="issueDate">Issue Date</label>
+        <input type="date" id="issueDate" />
+      </div>
+
+      <div class="field">
+        <label for="serialLast2">Last 2 Digits of Officer Serial Number</label>
+        <input type="text" id="serialLast2" inputmode="numeric" pattern="\d{2}" maxlength="2" placeholder="e.g., 47" />
+      </div>
+
+      <div class="field">
+        <div class="checkbox-line">
+          <input type="checkbox" id="criminal" />
+          <label for="criminal">Criminal</label>
+        </div>
+        <div class="help">Check if citation contains any criminal offenses.</div>
+      </div>
+
+      <div class="field">
+        <div class="checkbox-line">
+          <input type="checkbox" id="juvenile" />
+          <label for="juvenile">Juvenile</label>
+        </div>
+      </div>
+
+      <div id="juvenilePanel" class="field" style="display:none;">
+        <div class="note-red">Juvenile ATTC procedures are in Ops 7.6.00.4.H and 7.8.00.3.F. Some highlights are available below.</div>
+        
+        <details class="help juvenile-highlights">
+          <summary>Juvenile highlights (tap to expand)</summary>
+          <div>
+            The ATTC and Juvenile Referral are both charging documents, ONLY ONE may be completed, NOT BOTH (Ops 7.8.00.3.B).<br>
+            ATTCs may be issued for civil and criminal traffic offenses, Title 4 liquor violations, and status offense 13-3622. ATTCs will not be issued if juveniles are being charged with ANY Title 13 offense other than 13-3622 (Ops 7.8.00.3.F).<br>
+            F.(1) When only civil traffic offenses are involved, select Phoenix IA/K Court<br>
+            F.(2) Criminal Traffic Offenses, Title 4 Liquor Violations, and Status Offenses are cited into JCC<br>
+            A juvenile cited into JCC for criminal traffic or liquor violations must be under 18 as of the date of the arraignment. If the juvenile will turn 18 on or before the arraignment date, cite into City Court using the 10 day rule (Ops 7.6.00.4.H).
+          </div>
+        </details>
+    
+        <div class="mutual">
+          <span class="pill">Citing Into</span>
+          <label class="checkbox-line"><input type="checkbox" id="phoenixIAK" /> Phoenix IA/K</label>
+          <label class="checkbox-line"><input type="checkbox" id="jcc" /> JCC</label>
+        </div>
+        <div id="juvenileCaution" class="note-red" style="display:none; margin-top: 6px;">
+          CAUTION! Juveniles can only be cited into Phoenix IA/K for a criminal offense if he/she will turn 18 before the JCC court date
+        </div>
+
+      </div>
+
+      <div class="field">
+        <label class="red-bold-label" for="courtDate">Court Date</label>
+        <input type="date" id="courtDate" />
+      </div>
+
+      <div class="field">
+        <label class="red-bold-label" for="courtTime">Court Time</label>
+        <input type="text" id="courtTime" placeholder="HH:MM a.m./p.m." />
+      </div>
+      <div class="result" id="summary">Results will update automatically as you type.</div>
+    </div>
+  </div>
+
+  <script>
+    const pad = (n) => n.toString().padStart(2, '0');
+    const clone = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const addDays = (d, days) => { const x = clone(d); x.setDate(x.getDate() + days); return x; };
+    const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+    function formatStandardTime(hours, minutes) { const h12 = ((hours + 11) % 12) + 1; const suffix = hours >= 12 ? 'p.m.' : 'a.m.'; return `${h12}:${pad(minutes)} ${suffix}`; }
+    function parseSerialDigits() { const v = document.getElementById('serialLast2').value.trim(); if (!/^\d{2}$/.test(v)) return { first: null, last: null }; return { first: parseInt(v[0], 10), last: parseInt(v[1], 10) }; }
+    function toInputDate(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+
+    function nthWeekdayOfMonth(year, month, weekday, n) { const first = new Date(year, month, 1); const offset = (7 + weekday - first.getDay()) % 7; const day = 1 + offset + (n - 1) * 7; return new Date(year, month, day); }
+    function lastWeekdayOfMonth(year, month, weekday) { const last = new Date(year, month + 1, 0); const offset = (7 + last.getDay() - weekday) % 7; return new Date(year, month + 1, last.getDate() - offset); }
+    function observed(date) { const d = date.getDay(); if (d === 6) return addDays(date, -1); if (d === 0) return addDays(date, 1); return date; }
+    function generateCityHolidays(year) { const H = []; H.push(observed(new Date(year,0,1))); H.push(observed(new Date(year,2,31))); H.push(observed(new Date(year,5,19))); H.push(observed(new Date(year,6,4))); H.push(observed(new Date(year,10,11))); H.push(nthWeekdayOfMonth(year,10,4,4)); H.push(addDays(nthWeekdayOfMonth(year,10,4,4),1)); H.push(observed(new Date(year,11,24))); H.push(observed(new Date(year,11,25))); H.push(nthWeekdayOfMonth(year,0,1,3)); H.push(nthWeekdayOfMonth(year,1,1,3)); H.push(lastWeekdayOfMonth(year,4,1)); H.push(nthWeekdayOfMonth(year,8,1,1)); H.push(nthWeekdayOfMonth(year,9,1,2)); const key=(d)=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; const map=new Map(); H.forEach(d=>map.set(key(d),d)); return Array.from(map.values()); }
+    function isCityHoliday(d){const year=d.getFullYear();const holidays=generateCityHolidays(year).concat(generateCityHolidays(year-1),generateCityHolidays(year+1));return holidays.some(h=>h.getFullYear()===d.getFullYear()&&h.getMonth()===d.getMonth()&&h.getDate()===d.getDate());}
+    function nextBusinessDay(d){let x=clone(d);while(isWeekend(x)||isCityHoliday(x)){x=addDays(x,1);}return x;}
+
+    function calcAdult(issue,isCriminal,firstDigit,lastDigit){if(isCriminal){let target=addDays(issue,10);if(target.getDay()===6)target=addDays(target,-1);if(target.getDay()===0)target=addDays(target,1);if(isCityHoliday(target))target=nextBusinessDay(target);const time=timeFromLastDigitAdult(lastDigit);return{date:target,time};}else{if(firstDigit==null)return{date:null,time:''};const weekdayMap={0:1,1:1,2:2,3:2,4:3,5:3,6:4,7:4,8:5,9:5};const desired=weekdayMap[firstDigit];let cursor=addDays(issue,21);let found=null;for(let i=0;i<=7;i++){const d=addDays(cursor,i);if(d.getDay()===desired){found=d;break;}}if(!found)return{date:null,time:''};if(isCityHoliday(found))found=nextBusinessDay(found);const time=timeFromLastDigitAdult(lastDigit);return{date:found,time};}}
+    function timeFromLastDigitAdult(last){const table={0:[8,30],1:[9,0],2:[9,30],3:[10,0],4:[10,30],5:[11,0],6:[13,30],7:[14,0],8:[14,30],9:[15,0]};if(last==null)return'';const t=table[last];return formatStandardTime(t[0],t[1]);}
+    function calcJuvenile(issue,route,firstDigit,lastDigit){// Juvenile IA/K follows same logic as adults (Option A - shared 10-day / 21–28 rules)
+if(route==='IAK'){return calcAdult(issue,document.getElementById('criminal').checked,firstDigit,lastDigit);}if(route==='JCC'){if(lastDigit==null)return{date:null,time:''};if(firstDigit==null)return{date:null,time:''};const nextToLast=firstDigit;const day=(nextToLast<=4)?2:4;const start=addDays(issue,21);let chosen=null;for(let i=0;i<=7;i++){const d=addDays(start,i);if(d.getDay()===day){chosen=d;break;}}if(!chosen)return{date:null,time:''};while(isCityHoliday(chosen)){chosen=addDays(chosen,(day===2)?2:5);}const time=timeFromLastDigitJCC(lastDigit);return{date:chosen,time};}return{date:null,time:''};}
+    function timeFromLastDigitJCC(last){if(last==null)return'';if(last<=3)return formatStandardTime(9,30);if(last<=6)return formatStandardTime(10,30);return formatStandardTime(13,30);}
+
+    const issueDateEl=document.getElementById('issueDate');
+    const courtDateEl=document.getElementById('courtDate');
+    const courtTimeEl=document.getElementById('courtTime');
+    const serialEl=document.getElementById('serialLast2');
+    const criminalEl=document.getElementById('criminal');
+    const juvenileEl=document.getElementById('juvenile');
+    const juvenilePanel=document.getElementById('juvenilePanel');
+    const phoenixIAKEl=document.getElementById('phoenixIAK');
+    const jccEl=document.getElementById('jcc');
+    const summaryEl=document.getElementById('summary');
+    const themeToggle=document.getElementById('themeToggle');
+function setTheme(light){document.body.classList.toggle('light',!!light);themeToggle.textContent=light?'☀️ Light':'🌙 Dark';}
+    themeToggle.addEventListener('click',()=>setTheme(!document.body.classList.contains('light')));
+    if (calcBtn) { calcBtn.addEventListener('click', ()=>{ try { recalc(); } catch(e){} }); }
+
+    phoenixIAKEl.addEventListener('change',()=>{if(phoenixIAKEl.checked)jccEl.checked=false;recalc();updateCaution();});
+    jccEl.addEventListener('change',()=>{if(jccEl.checked)phoenixIAKEl.checked=false;recalc();updateCaution();});
+    juvenileEl.addEventListener('change',()=>{juvenilePanel.style.display=juvenileEl.checked?'block':'none';if(!juvenileEl.checked){phoenixIAKEl.checked=false;jccEl.checked=false;}recalc();});
+    function attachCalc(el){ if(!el) return; el.addEventListener('input', ()=>{ recalc(); updateCaution(); }); el.addEventListener('change', ()=>{ recalc(); updateCaution(); }); }
+    [issueDateEl, serialEl, criminalEl].forEach(attachCalc);
+
+    function recalc(){const issueVal=issueDateEl.value;const{first,last}=parseSerialDigits();let outDate=null;let outTime='';if(!issueVal){updateSummary(null,'Enter an Issue Date.');return;}const issue=new Date(issueVal+'T00:00:00');if(juvenileEl.checked){const route=jccEl.checked?'JCC':(phoenixIAKEl.checked?'IAK':null);if(!route){updateSummary(null,'Select a Juvenile "Citing Into" option.');return;}const r=calcJuvenile(issue,route,first,last);outDate=r.date;outTime=r.time;}else{const r=calcAdult(issue,criminalEl.checked,first,last);outDate=r.date;outTime=r.time;}if(!outDate){updateSummary(null,'Awaiting required inputs (Issue Date and Serial).');return;}courtDateEl.value=toInputDate(outDate);courtTimeEl.value=outTime||'';updateSummary(outDate,`Calculated using ${juvenileEl.checked?(jccEl.checked?'Juvenile JCC':'Juvenile Phoenix IA/K'):(criminalEl.checked?'Adult 10-day (criminal)':'Adult 21–28 (non-criminal)')} rules.`);updateCaution();}
+    function updateSummary(date,line){if(!date){summaryEl.textContent=line;return;}const opts={weekday:'long',year:'numeric',month:'long',day:'numeric'};summaryEl.textContent=`${line} → ${date.toLocaleDateString(undefined,opts)}${courtTimeEl.value?' at '+courtTimeEl.value:''}`;}
+function updateCaution(){
+  const show = criminalEl.checked && juvenileEl.checked && phoenixIAKEl.checked;
+  const el = document.getElementById('juvenileCaution');
+  if(el){ el.style.display = show ? 'block' : 'none'; }
+}
+
+
+    (function init(){
+      setTheme(false);
+      const today=new Date();
+      if (!issueDateEl.value) {
+        issueDateEl.value = toInputDate(today);
+        try {
+          issueDateEl.dispatchEvent(new Event('input', { bubbles: true }));
+          issueDateEl.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch(e) {}
+        setTimeout(()=>{ try { recalc(); updateCaution(); } catch(e){} }, 0);
+      } else {
+        try { recalc(); updateCaution(); } catch(e){}
+      }
+    })();
+  </script>
+
+  <div style="position:fixed; right:12px; bottom:10px; font-size:12px; color: var(--danger); opacity:.95; z-index:9999;">Test v03</div>
+</body>
+</html>
